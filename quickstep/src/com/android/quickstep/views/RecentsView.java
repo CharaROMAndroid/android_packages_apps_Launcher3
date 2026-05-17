@@ -4593,7 +4593,7 @@ public abstract class RecentsView<
                         .setScroll(getScrollOffset()));
         setImportantForAccessibility(isModal() ? IMPORTANT_FOR_ACCESSIBILITY_NO
                 : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        if (!mEnableOverlap) {
+        if (mRecentsStyle.equals("stock")) {
             doScrollScale();
         }
     }
