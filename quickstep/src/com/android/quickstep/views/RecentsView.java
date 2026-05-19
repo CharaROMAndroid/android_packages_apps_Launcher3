@@ -416,6 +416,11 @@ public abstract class RecentsView<
                 }
             };
 
+    private boolean isPerTaskScrollScaleActive() {
+        TaskView running = getRunningTaskView();
+        return running != null && Math.abs(running.getScaleX() - 1f) > 1e-3f;
+    }
+
     /** Same as normal SCALE_PROPERTY, but also updates page offsets that depend on this scale. */
     public static final FloatProperty<RecentsView<?, ?>> RECENTS_SCALE_PROPERTY =
             new FloatProperty<>("recentsScale") {
@@ -428,8 +433,10 @@ public abstract class RecentsView<
                     view.runActionOnRemoteHandles(new Consumer<RemoteTargetHandle>() {
                         @Override
                         public void accept(RemoteTargetHandle remoteTargetHandle) {
-                            remoteTargetHandle.getTaskViewSimulator().recentsViewScale.value =
-                                    scale;
+                            if (!view.isPerTaskScrollScaleActive()) {
+                                remoteTargetHandle.getTaskViewSimulator().recentsViewScale.value =
+                                        scale;
+                            }
                         }
                     });
                     view.setTaskViewsResistanceTranslation(view.mTaskViewsSecondaryTranslation);
@@ -2177,9 +2184,6 @@ public abstract class RecentsView<
         loadVisibleTaskData();
         setTaskModalness(0);
         setColorTint(0);
-        if (mEnableOverlap) {
-            doScrollScale();
-        }
     }
 
     public void setFullscreenProgress(float fullscreenProgress) {
@@ -2875,6 +2879,12 @@ public abstract class RecentsView<
         }
 
         mCurrentGestureEndTarget = null;
+
+        if (mEnableOverlap) {
+            switchToScreenshot(
+                () -> finishRecentsAnimation(true /* toRecents */, false /* shouldPip */,
+                        null));
+        }
     }
 
     /**
@@ -4636,9 +4646,6 @@ public abstract class RecentsView<
                         .setScroll(getScrollOffset()));
         setImportantForAccessibility(isModal() ? IMPORTANT_FOR_ACCESSIBILITY_NO
                 : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        if (mRecentsStyle.equals("stock")) {
-            doScrollScale();
-        }
     }
 
     private void updatePivots() {
@@ -4761,7 +4768,13 @@ public abstract class RecentsView<
             } else if (child instanceof AddDesktopButton addDesktopButton) {
                 addDesktopButton.setOffsetTranslationX(totalTranslationX);
             }
-            if (mEnableDrawingLiveTile && i == getRunningTaskIndex()) {
+            if (mEnableDrawingLiveTile && i == getRunningTaskIndex() && !mEnableOverlap) {
+                runActionOnRemoteHandles(
+                        remoteTargetHandle -> remoteTargetHandle.getTaskViewSimulator()
+                                .taskPrimaryTranslation.value = totalTranslationX);
+                redrawLiveTile();
+            }
+            if (mEnableDrawingLiveTile && i == getRunningTaskIndex() && !mEnableOverlap) {
                 runActionOnRemoteHandles(
                         remoteTargetHandle -> remoteTargetHandle.getTaskViewSimulator()
                                 .taskPrimaryTranslation.value = totalTranslationX);
@@ -4782,6 +4795,10 @@ public abstract class RecentsView<
                 && isCustomRecentsStyleActive()) {
             redrawLiveTile();
         }
+    }
+
+    public boolean isOverlapStyleActive() {
+        return mEnableOverlap && mEnableDrawingLiveTile;
     }
 
     /**
