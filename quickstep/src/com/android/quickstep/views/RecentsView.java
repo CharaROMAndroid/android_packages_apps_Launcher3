@@ -586,6 +586,7 @@ public abstract class RecentsView<
     private boolean mBorderEnabled = false;
     private boolean mShowAsGridLastOnLayout = false;
     private boolean mEnableOverlap = false;
+    public boolean isOverlapEnabled() { return mEnableOverlap; }
     protected final IntSet mTopRowIdSet = new IntSet();
     private int mClearAllShortTotalWidthTranslation = 0;
 
@@ -3661,6 +3662,15 @@ public abstract class RecentsView<
                                     splitTimings);
                         }
                     }
+                if (scrollDiff != 0) {
+                    int gapFillTranslation = getGapFillTranslationForDismiss(
+                            i, dismissedIndex, scrollDiffPerPage, scrollDiff, offset);
+                    translateTaskWhenDismissed(
+                            child,
+                            Math.abs(i - dismissedIndex),
+                            gapFillTranslation,
+                            anim,
+                            splitTimings);
                     if (child instanceof TaskView taskView) {
                         mTaskViewsDismissPrimaryTranslations.put(taskView, scrollDiffPerPage);
                     }
@@ -3798,9 +3808,12 @@ public abstract class RecentsView<
 
             @SuppressWarnings("WrongCall")
             private void onEnd(boolean success) {
-                // Reset task translations as they may have updated via animations in
-                // createTaskDismissAnimation
-                resetTaskVisuals();
+                // Overlap recents styles keep taskOffset translations through dismiss; resetting
+                // before removeViewInLayout clears them and causes a visible snap. Reset after
+                // layout catches up (below). Stock layout resets immediately as in AOSP.
+                if (!mEnableOverlap || !success) {
+                    resetTaskVisuals();
+                }
 
                 if (success) {
                     mAnyTaskHasBeenDismissed = true;
@@ -3900,6 +3913,10 @@ public abstract class RecentsView<
                     mTopRowIdSet.remove(dismissedTaskViewId);
 
                     if (taskCount == 1) {
+                        if (mEnableOverlap) {
+                            updateScrollSynchronously();
+                            resetTaskVisuals();
+                        }
                         if (!isSplitSelectionActive()) {
                             removeViewInLayout(mClearAllButton);
                             removeViewInLayout(mAddDesktopButton);
@@ -3922,6 +3939,10 @@ public abstract class RecentsView<
                         mUtils.updateChildTaskOrientations();
                         // Update scroll and snap to page.
                         updateScrollSynchronously();
+
+                        if (mEnableOverlap) {
+                            resetTaskVisuals();
+                        }
 
                         if (showAsGrid) {
                             // Rebalance tasks in the grid
@@ -4021,6 +4042,28 @@ public abstract class RecentsView<
      * - Current page is rightmost page (leftmost for RTL)
      * - Dragging an adjacent page on the left side (right side for RTL)
      */
+    /**
+     * Target for {@link TaskView#getPrimaryDismissTranslationProperty()} while a task is
+     * dismissed. Overlap styles (Kami/iOS/Oxygen) use page-slot spacing because page-scroll
+     * deltas from {@link #getPageScrolls} do not match the stack's visual overlap offsets.
+     */
+    private int getGapFillTranslationForDismiss(int childIndex, int dismissedIndex,
+            int scrollDiffPerPage, int scrollDiff, int dismissOffset) {
+        if (!mEnableOverlap) {
+            return scrollDiff;
+        }
+        int slotsFromDismissed = childIndex - dismissedIndex;
+        if (slotsFromDismissed <= 0) {
+            return 0;
+        }
+        int perSlot = mIsRtl ? scrollDiffPerPage : -scrollDiffPerPage;
+        int gapFillTranslation = perSlot * slotsFromDismissed;
+        if (slotsFromDismissed == 1) {
+            gapFillTranslation += dismissOffset - perSlot;
+        }
+        return gapFillTranslation;
+    }
+
     private int getOffsetToDismissedTask(int scrollDiffPerPage, int dismissedIndex,
             int lastTaskViewIndex) {
         // If `mCurrentPage` is beyond `lastTaskViewIndex`, use the last TaskView instead to
@@ -4710,6 +4753,7 @@ public abstract class RecentsView<
             float totalTranslationX = (skipTranslationOffset ? 0f : translation) + modalTranslation
                     + carouselHiddenOffsetSize;
             if (child instanceof TaskView taskView) {
+                taskView.setBaseTaskOffsetTranslationX(totalTranslationX);
                 taskView.getPrimaryTaskOffsetTranslationProperty().set(taskView, totalTranslationX);
             } else if (child instanceof ClearAllButton) {
                 getPagedOrientationHandler().getPrimaryViewTranslate().set(child,
