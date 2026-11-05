@@ -373,8 +373,11 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         mLatencyTracker = LatencyTracker.getInstance(launcher);
 
         mMaxBlurRadius = LauncherPrefs.BLUR_DEPTH.get(launcher);
+        // Snapshot the user setting and device eligibility for this manager's lifetime.
+        // Keep cleanup paired with the scrim created at animation start.
         mIsAppLaunchBlurEnabled = mIsTransitionBlurEnabled && appLaunchBlur() && res.getBoolean(
-                com.android.internal.R.bool.config_enableAppLaunchBlur);
+                com.android.internal.R.bool.config_enableAppLaunchBlur)
+                && LauncherPrefs.APP_LAUNCH_BLUR_ENABLED.get(launcher);
     }
 
     @Override
