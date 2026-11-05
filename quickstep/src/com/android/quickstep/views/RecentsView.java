@@ -2197,8 +2197,10 @@ public abstract class RecentsView<
         doScrollScale();
         // Update the set of visible task's data
         loadVisibleTaskData();
-        setTaskModalness(0);
+        // Clear the global tint first: setTaskModalness() runs updatePageOffsets(), which can
+        // apply per-task style tint (iOS) that must survive the reset.
         setColorTint(0);
+        setTaskModalness(0);
     }
 
     public void setFullscreenProgress(float fullscreenProgress) {
@@ -4134,11 +4136,6 @@ public abstract class RecentsView<
         return isOverlapEnabled() && mEnableDrawingLiveTile;
     }
 
-    public boolean isStackRecentsStyleActive() {
-        return isOverlapEnabled() && (mRecentsStyle.equals("staple")
-                || mRecentsStyle.equals("ios")
-                || mRecentsStyle.equals("oxygen"));
-    }
 
     private float getStackStyleOverlapFactor() {
         if (!isOverlapEnabled() || mFullscreenProgress >= STACK_STYLE_FULLSCREEN_PROGRESS) {
@@ -4149,42 +4146,6 @@ public abstract class RecentsView<
         return FAST_OUT_SLOW_IN.getInterpolation(stackProgress);
     }
 
-    private float getStackStyleTranslation(float dist, float childSize, float overlapFactor) {
-        float absDist = Math.abs(dist);
-        if (mRecentsStyle.equals("staple")) {
-            float stapleDistance = childSize * 0.60f;
-            if (absDist <= stapleDistance) {
-                return 0f;
-            }
-            float excess = absDist - stapleDistance;
-            float squish = Math.min(excess, (float) (Math.log10(1 + excess) * 12f));
-            float pullBack = absDist - (stapleDistance + squish);
-            float translation = (dist > 0) ? -pullBack : pullBack;
-            return translation * overlapFactor;
-        }
-
-        if (mRecentsStyle.equals("ios")) {
-            float stapleDistance = childSize * 0.1f;
-            if (dist >= 0 || absDist <= stapleDistance) {
-                return 0f;
-            }
-            float excess = absDist - stapleDistance;
-            float squish = Math.min(excess, (float) (Math.log10(1 + excess) * 45f));
-            float pullBack = absDist - (stapleDistance + squish);
-            return pullBack * overlapFactor;
-        }
-
-        if (mRecentsStyle.equals("oxygen")) {
-            if (dist >= 0 || absDist <= 0f) {
-                return 0f;
-            }
-            float squish = Math.min(absDist, (float) (Math.sqrt(absDist) * 7.5f));
-            float pullBack = absDist - squish;
-            return pullBack * overlapFactor;
-        }
-
-        return 0f;
-    }
 
 
     /**
