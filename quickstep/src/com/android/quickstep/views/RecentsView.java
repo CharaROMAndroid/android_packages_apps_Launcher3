@@ -20,15 +20,12 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.os.Trace.traceBegin;
 import static android.os.Trace.traceEnd;
-import static android.view.Surface.ROTATION_0;
-import static android.view.Surface.ROTATION_180;
 import static android.view.View.MeasureSpec.EXACTLY;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
 
 import static com.android.app.animation.Interpolators.ACCELERATE_0_75;
 import static com.android.app.animation.Interpolators.ACCELERATE_DECELERATE;
 import static com.android.app.animation.Interpolators.DECELERATE_2;
-import static com.android.app.animation.Interpolators.EMPHASIZED;
 import static com.android.app.animation.Interpolators.EMPHASIZED_DECELERATE;
 import static com.android.app.animation.Interpolators.FAST_OUT_SLOW_IN;
 import static com.android.app.animation.Interpolators.LINEAR;
@@ -418,11 +415,6 @@ public abstract class RecentsView<
                 }
             };
 
-    private boolean isPerTaskScrollScaleActive() {
-        TaskView running = getRunningTaskView();
-        return isOverlapEnabled() && running != null && Math.abs(running.getScaleX() - 1f) > 1e-3f;
-    }
-
     /** Same as normal SCALE_PROPERTY, but also updates page offsets that depend on this scale. */
     public static final FloatProperty<RecentsView<?, ?>> RECENTS_SCALE_PROPERTY =
             new FloatProperty<>("recentsScale") {
@@ -435,10 +427,8 @@ public abstract class RecentsView<
                     view.runActionOnRemoteHandles(new Consumer<RemoteTargetHandle>() {
                         @Override
                         public void accept(RemoteTargetHandle remoteTargetHandle) {
-                            if (!view.isPerTaskScrollScaleActive()) {
-                                remoteTargetHandle.getTaskViewSimulator().recentsViewScale.value =
-                                        scale;
-                            }
+                            remoteTargetHandle.getTaskViewSimulator().recentsViewScale.value =
+                                    scale;
                         }
                     });
                     view.setTaskViewsResistanceTranslation(view.mTaskViewsSecondaryTranslation);
@@ -595,15 +585,6 @@ public abstract class RecentsView<
     private float mTaskThumbnailSplashAlpha = 0;
     private boolean mBorderEnabled = false;
     private boolean mShowAsGridLastOnLayout = false;
-    private boolean mEnableOverlap = false;
-    /**
-     * Whether a custom recents style is selected and applies to the current layout. Styles only
-     * apply to the phone carousel, never to tablets or the grid.
-     */
-    public boolean isOverlapEnabled() {
-        return mEnableOverlap && !showAsGrid()
-                && !mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen();
-    }
     protected final IntSet mTopRowIdSet = new IntSet();
     private int mClearAllShortTotalWidthTranslation = 0;
 
@@ -740,8 +721,6 @@ public abstract class RecentsView<
 
     @ViewDebug.ExportedProperty(category = "launcher")
     protected float mContentAlpha = 1;
-    private static final float STACK_STYLE_FULLSCREEN_PROGRESS = 0.35f;
-
     @ViewDebug.ExportedProperty(category = "launcher")
     protected float mFullscreenProgress = 0;
     /**
@@ -1069,15 +1048,6 @@ public abstract class RecentsView<
             mBlurUtils.setDrawLiveTileBelowRecents(false);
         }
     }
-
-    private final SharedPreferences.OnSharedPreferenceChangeListener mPrefListener =
-            (prefs, key) -> {
-                if (LauncherPrefs.RECENTS_STYLE.getSharedPrefKey().equals(key)) {
-                    updateOverlapState();
-                    resetTaskVisuals();
-                    requestLayout();
-                }
-            };
 
     public void init(OverviewActionsView actionsView, SplitSelectStateController splitController,
             @Nullable DesktopRecentsTransitionController desktopRecentsTransitionController,
@@ -2197,10 +2167,8 @@ public abstract class RecentsView<
         doScrollScale();
         // Update the set of visible task's data
         loadVisibleTaskData();
-        // Clear the global tint first: setTaskModalness() runs updatePageOffsets(), which can
-        // apply per-task style tint (iOS) that must survive the reset.
-        setColorTint(0);
         setTaskModalness(0);
+        setColorTint(0);
     }
 
     public void setFullscreenProgress(float fullscreenProgress) {
@@ -2900,12 +2868,6 @@ public abstract class RecentsView<
         }
 
         mCurrentGestureEndTarget = null;
-
-        if (isOverlapEnabled() && mEnableDrawingLiveTile) {
-            switchToScreenshot(
-                () -> finishRecentsAnimation(true /* toRecents */, false /* shouldPip */,
-                        null));
-        }
     }
 
     /**
@@ -4101,7 +4063,6 @@ public abstract class RecentsView<
             float totalTranslationX = (skipTranslationOffset ? 0f : translation) + modalTranslation
                     + carouselHiddenOffsetSize;
             if (child instanceof TaskView taskView) {
-                taskView.setBaseTaskOffsetTranslationX(totalTranslationX);
                 taskView.getPrimaryTaskOffsetTranslationProperty().set(taskView, totalTranslationX);
             } else if (child instanceof ClearAllButton) {
                 getPagedOrientationHandler().getPrimaryViewTranslate().set(child,
@@ -4109,7 +4070,7 @@ public abstract class RecentsView<
             } else if (child instanceof AddDesktopButton addDesktopButton) {
                 addDesktopButton.setOffsetTranslationX(totalTranslationX);
             }
-            if (mEnableDrawingLiveTile && i == getRunningTaskIndex() && !isOverlapEnabled()) {
+            if (mEnableDrawingLiveTile && i == getRunningTaskIndex()) {
                 runActionOnRemoteHandles(
                         remoteTargetHandle -> remoteTargetHandle.getTaskViewSimulator()
                                 .taskPrimaryTranslation.value = totalTranslationX);
@@ -4131,22 +4092,6 @@ public abstract class RecentsView<
             redrawLiveTile();
         }
     }
-
-    public boolean isOverlapStyleActive() {
-        return isOverlapEnabled() && mEnableDrawingLiveTile;
-    }
-
-
-    private float getStackStyleOverlapFactor() {
-        if (!isOverlapEnabled() || mFullscreenProgress >= STACK_STYLE_FULLSCREEN_PROGRESS) {
-            return 0f;
-        }
-        float stackProgress = Utilities.boundToRange(
-                1f - (mFullscreenProgress / STACK_STYLE_FULLSCREEN_PROGRESS), 0f, 1f);
-        return FAST_OUT_SLOW_IN.getInterpolation(stackProgress);
-    }
-
-
 
     /**
      * Computes the child position with persistent translation considered (see

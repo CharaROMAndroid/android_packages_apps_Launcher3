@@ -595,12 +595,7 @@
     <string name="trust_apps_info_hidden">Hidden apps and their widgets are hidden from the drawer</string>
     <string name="trust_apps_info_protected">Protected apps require authentication to be opened from the launcher</string>
 
-    <string name="recents_style_title">Recents layout style</string>
-    <string name="recents_style_default">Default</string>
-    <string name="recents_style_stock">Scale effect</string>
-    <string name="recents_style_staple">Kami style</string>
-    <string name="recents_style_ios">iOS style</string>
-    <string name="recents_style_oxygen">OxygenOS style</string>
+
     <string name="rename_app_title">Enter app name</string>
     <string name="app_renamed_successfully">App renamed</string>
     <string name="rename_app_empty_error">App name cannot be empty</string>
