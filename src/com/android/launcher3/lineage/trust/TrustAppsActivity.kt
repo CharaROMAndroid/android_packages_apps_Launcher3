@@ -36,6 +36,7 @@ import android.widget.ListView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import com.android.launcher3.AppFilter
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.R
 import com.android.launcher3.pm.UserCache
@@ -221,6 +222,7 @@ class TrustAppsActivity : Activity() {
         val la = ctx.getSystemService(LauncherApps::class.java)!!
         val cache = UserCache.getInstance(ctx)
         val result = ArrayList<Row>()
+        val appFilter = AppFilter(ctx)
         for (user in um.userProfiles) {
             if (!um.isUserUnlocked(user)) continue
             // Private space has its own lock; never list it here.
@@ -228,6 +230,8 @@ class TrustAppsActivity : Activity() {
             val serial = cache.getSerialNumberForUser(user)
             val isWork = cache.isWork(user)
             for (info in la.getActivityList(null, user)) {
+                // Resource-filtered entries are not user-hidden apps.
+                if (!appFilter.shouldShowApp(info.componentName)) continue
                 val ai = info.applicationInfo
                 val supported = android.security.Flags.appLockApis() && ai.isAppLockSupported
                 val label = info.label.toString()

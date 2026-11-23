@@ -132,7 +132,10 @@
         <item>@dimen/swipe_up_max_velocity</item>
     </array>
 
-    <string-array name="filtered_components" ></string-array>
+    <!-- Hide standalone launcher entries without disabling their document handlers. -->
+    <string-array name="filtered_components" translatable="false">
+        <item>app.grapheneos.pdfviewer/.PdfViewer</item>
+    </string-array>
     <string-array name="default_featured_widget_apps" translatable="false">
     </string-array>
 
