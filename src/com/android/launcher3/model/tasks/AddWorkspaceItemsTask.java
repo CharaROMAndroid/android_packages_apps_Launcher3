@@ -24,6 +24,7 @@ import android.os.UserHandle;
 
 import androidx.annotation.NonNull;
 
+import com.android.launcher3.AppFilter;
 import com.android.launcher3.LauncherModel.ModelUpdateTask;
 import com.android.launcher3.logging.FileLog;
 import com.android.launcher3.model.AllAppsList;
@@ -80,6 +81,7 @@ public class AddWorkspaceItemsTask implements ModelUpdateTask {
         final ArrayList<ItemInfo> addedItemsFinal = new ArrayList<>();
         final IntSet excludedScreens = IntSet.wrap(FIRST_SCREEN_ID);
         final Context context = taskController.getContext();
+        final AppFilter appFilter = new AppFilter(context);
 
         synchronized (dataModel) {
             IModelWriter writer = taskController.getModelWriter();
@@ -90,6 +92,10 @@ public class AddWorkspaceItemsTask implements ModelUpdateTask {
                 }
                 if (item == null) continue;
                 if (item.itemType == ITEM_TYPE_APPLICATION) {
+                    // Apply the same component filter used by all apps and search.
+                    if (!appFilter.shouldShowApp(item.getTargetComponent())) {
+                        continue;
+                    }
                     var targetPackage = item.getTargetPackage();
                     if (targetPackage == null) continue;
 
