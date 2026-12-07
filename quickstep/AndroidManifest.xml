@@ -75,6 +75,13 @@
         android:name="com.android.documentsui.LAUNCH_FILE_MANAGER"
         android:featureFlag="com.android.launcher3.show_files_on_home_screen" />
 
+    <!--
+        Required by HomeScreenFilesUtils.isFeatureEnabled (Environment.isExternalStorageManager()).
+        Without it the launcher binds HomeScreenFilesNoOpProvider and no files are shown.
+        This is signature|appop|preinstalled, so the launcher must be preinstalled (system/system_ext).
+    -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
     <application android:backupAgent="com.android.launcher3.LauncherBackupAgent"
          android:enableOnBackInvokedCallback="true"
          android:fullBackupOnly="true"
