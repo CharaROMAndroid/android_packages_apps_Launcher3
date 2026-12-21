@@ -411,6 +411,29 @@
         <item>this ROM is built on Sprite, spite, and a determination to fight</item>
         <item>Lorem ipsum dolor sit amet</item>
         <item>(●ᗜᴗᗜ●)</item>
+        <item>Fighting against CtOS, one commit at a time.</item>
+        <item>No license selected? Check line 2.</item>
+        <item>Compiled with zero warnings. Mostly.</item>
+        <item>Your bootloader is unlocked. Your potential is too.</item>
+        <item>We NEVER do -k on a kernel.</item>
+        <item>Now with 300 extra carriers you will never use</item>
+        <item>Powered by a Dell Inspiron 5555 and its keyboar which sometimes don't work</item> <!-- the typo is intentional. LEAVE IT ALONE. -->
+        <item>Stay determined. Also, charge to 70%.</item>
+        <item>This tip was written on a 2015 phone</item>
+        <item>Kernel backports: some assembly required</item>
+        <item>Deproprietaryified for your convenience</item>
+        <item>* The ROM fills you with determination.</item>
+        <item>🐳</item>
+        <item>git log remembers almost everything</item>
+        <item>Built on a PowerEdge that reboots when it feels like it</item>
+        <item>Your carrier config was hand-merged by a catgirl</item>
+        <item>Developer options, now with categories. You're welcome, Google.</item>
+        <item>No Knox fuses were harmed in the making of this ROM</item>
+        <item>Rebased 1,987 commits so you don't have to</item>
+        <item>purrito</item>
+        <item>Credited to the maintainer(s). Plural. Legally.</item>
+        <item>Free as in freedom. Also as in "please donate, I'm broke"</item>
+        <item>If you can read this, your launcher works</item>
     </string-array>
     <string name="intent_no_app_clock_found">Unable to find calendar or clock activity</string>
 
